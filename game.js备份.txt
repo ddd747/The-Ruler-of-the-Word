@@ -1,0 +1,203 @@
+// ========== 全局游戏控制器 ==========
+const game = {
+  state: 'mode', // 'mode', 'hero', 'battle'
+  mode: null,
+  mapSize: 10,
+  obstacles: new Set(),
+  hero: null,
+
+  // 初始化日志
+  log(message) {
+    const logEl = document.getElementById('log');
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    logEl.innerHTML += `[${time}] ${message}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  },
+
+  showScreen(id) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  },
+
+  startMode(mode) {
+    this.mode = mode;
+    this.showScreen('hero-select');
+  },
+
+  backToMode() {
+    this.showScreen('mode-select');
+  },
+
+  restart() {
+    this.state = 'mode';
+    this.mode = null;
+    this.hero = null;
+    this.showScreen('mode-select');
+    document.getElementById('log').textContent = '游戏已重置。';
+  },
+
+  // ========== 英雄选择 ==========
+  selectHero(name, type) {
+    this.hero = new Hero(name, type);
+    this.log(`选择了英雄：${name}`);
+    this.enterBattle();
+  },
+
+  enterBattle() {
+    this.state = 'battle';
+    this.initMap();
+    this.renderMap();
+    this.updateInfo();
+    this.showScreen('battle-screen');
+  },
+
+  // ========== 地图系统 ==========
+  initMap() {
+    this.obstacles.clear();
+    // 随机生成障碍（避开起始点）
+    for (let i = 0; i < 15; i++) {
+      let x, y;
+      do {
+        x = Math.floor(Math.random() * this.mapSize);
+        y = Math.floor(Math.random() * this.mapSize);
+      } while ((x === 0 && y === 0) || this.obstacles.has(`${x},${y}`));
+      this.obstacles.add(`${x},${y}`);
+    }
+    this.hero.setPosition(0, 0); // 起始位置
+  },
+
+  isObstacle(x, y) {
+    return this.obstacles.has(`${x},${y}`);
+  },
+
+  isValidPos(x, y) {
+    return x >= 0 && x < this.mapSize && y >= 0 && y < this.mapSize;
+  },
+
+  // ========== 移动控制 ==========
+  move(dir) {
+    if (!this.hero) return;
+    const { x, y } = this.hero;
+    let nx = x, ny = y;
+
+    switch (dir) {
+      case 'W': ny--; break;
+      case 'S': ny++; break;
+      case 'A': nx--; break;
+      case 'D': nx++; break;
+      default: return;
+    }
+
+    if (!this.isValidPos(nx, ny)) {
+      this.log("无法移动：超出地图边界！");
+      return;
+    }
+
+    if (this.isObstacle(nx, ny)) {
+      this.log("无法移动：前方有障碍物！");
+      return;
+    }
+
+    this.hero.setPosition(nx, ny);
+    this.renderMap();
+    this.log(`移动到 (${nx}, ${ny})`);
+  },
+
+  endMove() {
+    this.log("移动阶段结束。");
+  },
+
+  // ========== 渲染地图 ==========
+  renderMap() {
+    const grid = document.getElementById('map-grid');
+    grid.innerHTML = '';
+
+    for (let y = 0; y < this.mapSize; y++) {
+      for (let x = 0; x < this.mapSize; x++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+
+        if (this.isObstacle(x, y)) {
+          cell.classList.add('obstacle');
+          cell.textContent = '█';
+        } else if (this.hero && this.hero.x === x && this.hero.y === y) {
+          cell.classList.add('p1');
+          cell.textContent = 'P1';
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+  },
+
+  updateInfo() {
+    if (this.hero) {
+      document.getElementById('p1-info').textContent =
+        `P1: ${this.hero.name} | HP ${this.hero.hp}/${this.hero.maxHp} | Gold ${this.hero.gold}`;
+    }
+    document.getElementById('p2-info').textContent = 'P2: AI 敌人'; // 后续可扩展
+  }
+};
+
+// ========== Hero 类 ==========
+class Hero {
+  constructor(name, type) {
+    this.name = name;
+    this.type = type;
+    this.x = 0;
+    this.y = 0;
+
+    // 基础属性（可根据类型调整）
+    switch (type) {
+      case 'warrior':
+        this.maxHp = 120;
+        this.attack = 25;
+        this.defense = 15;
+        break;
+      case 'mage':
+        this.maxHp = 80;
+        this.attack = 35;
+        this.defense = 8;
+        break;
+      case 'assassin':
+        this.maxHp = 90;
+        this.attack = 30;
+        this.defense = 10;
+        break;
+      default:
+        this.maxHp = 100;
+        this.attack = 20;
+        this.defense = 10;
+    }
+
+    this.hp = this.maxHp;
+    this.gold = 1500;
+  }
+
+  setPosition(x, y) {
+    this.x = x;
+    this.y = y;
+  }
+
+  isAlive() {
+    return this.hp > 0;
+  }
+}
+
+// ========== 键盘支持 ==========
+document.addEventListener('keydown', (e) => {
+  if (game.state !== 'battle') return;
+  const key = e.key.toUpperCase();
+  if (['W', 'A', 'S', 'D'].includes(key)) {
+    game.move(key);
+    e.preventDefault();
+  } else if (key === 'Q') {
+    game.endMove();
+    e.preventDefault();
+  }
+});
+
+// ========== 初始化 ==========
+window.addEventListener('DOMContentLoaded', () => {
+  game.log("欢迎来到《文字之王》Web版！");
+});

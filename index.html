@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文字之王 - Web 版</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- 模式选择 -->
+  <div id="mode-select" class="screen active">
+    <h2>🎮 文字之王</h2>
+    <button onclick="game.startMode('story')">📖 故事模式</button>
+    <button onclick="game.startMode('pve')">⚔️ PVE 对战</button>
+    <button onclick="game.startMode('pvp')">👥 本地双人对战</button>
+  </div>
+
+  <!-- 英雄选择：P1 -->
+<div id="hero-select-p1" class="screen">
+  <h2>👤 玩家1：请选择英雄</h2>
+  <div id="hero-list-p1"></div>
+  <br>
+  <button onclick="game.backToMode()">← 返回</button>
+</div>
+
+<!-- 英雄选择：P2 -->
+<div id="hero-select-p2" class="screen">
+  <h2>👤 玩家2：请选择英雄</h2>
+  <div id="hero-list-p2"></div>
+  <br>
+  <button onclick="game.showScreen('hero-select-p1')">← 返回 P1 选择</button>
+</div>
+
+  <!-- 战斗界面 -->
+  <div id="battle-screen" class="screen">
+    <div id="player-info">
+      <span id="p1-info">P1: --</span>
+      <span id="p2-info">P2: --</span>
+    </div>
+
+    <div id="map-container">
+      <div id="map-grid"></div>
+    </div>
+
+    <div id="controls">
+      <div id="move-buttons">
+        <p>WASD 移动，回车或空格 结束</p>
+        <button onclick="game.move('W')">W</button><br>
+        <button onclick="game.move('A')">A</button>
+        <button onclick="game.move('S')">S</button>
+        <button onclick="game.move('D')">D</button>
+        <button onclick="game.endTurn()">Enter</button>
+        <div id="skill-buttons"></div>
+      </div>
+    </div>
+
+    <div id="log">游戏开始...</div>
+    <button onclick="game.restart()" style="margin-top: 12px;">🔄 重新开始</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
